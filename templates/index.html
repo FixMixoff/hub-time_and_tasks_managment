@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hub</title>
+</head>
+<body>
+    <h1>Hub</h1>
+    <form action="/addtask" method="post">
+    <label for="title">Добавить задачу:</label>
+    <input name="title" required placeholder="Название задачи...">
+    <button>Добавить задачу</button>
+    </form>
+    {% if not tasks %}
+    <p>Задач нету</p>
+    {% else %}
+    {% for column, name in [("backlog", "Не начато"), ("in_progress", "В работе"),
+                        ("paused", "На паузе"), ("done", "Готово")] %}
+<p>{{ name }}:</p>
+<ul>
+{% for id, title, status in tasks %}
+    {% if status == column %}
+    <li>
+        №{{ id }}: {{ title }}
+        <form action="/move" method="post" style="display: inline">
+            <input type="hidden" name="task_id" value="{{ id }}">
+            {% if status == "backlog" %}
+            <button name="status_new" value="in_progress">В работе</button>
+            <button name="status_new" value="paused">На паузе</button>
+            <button name="status_new" value="done">Готово</button>
+            {% endif %}
+            {% if status == "in_progress" %}
+            <button name="status_new" value="paused">На паузе</button>
+            <button name="status_new" value="done">Готово</button>
+            {% endif %}
+            {% if status == "paused" %}
+            <button name="status_new" value="in_progress">В работе</button>
+            <button name="status_new" value="done">Готово</button>
+            {% endif %}
+            {% if status == "done" %}
+            <button name="status_new" value="in_progress">В работе</button>
+            <button name="status_new" value="paused">На паузе</button>
+            <button name="status_new" value="delete">Удалить задачу</button>
+            {% endif %}
+        </form>
+    </li>{% endif %}
+{% endfor %}
+</ul>
+{% endfor %}
+    {% endif %}
+</body>
+</html>
