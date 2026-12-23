@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{{url_for('static', filename = 'style.css')}}">
+    <title>Задача №{{task[0]}}</title>
+</head>
+<body>
+    <header><a href="/"><button>Назад</button></a></header>
+    <h1>Заметки по задаче №{{task[0]}}:</h1>
+    <h1>{{task[1]}}:</h1>
+    <form method="post" enctype="multipart/form-data">
+        <textarea name="text" required placeholder="Введите заметку"></textarea>
+        <input type="file" name="image" accept="image/*">
+        <button>Записать</button>
+    </form>
+    {% if not notes %}
+    <h2>Заметок нету...</h2>
+    {% else %}
+    {% for note_id, text, created_at in notes %}
+    <h2>Заметка №{{loop.index}}:</h2>
+    {% for name in images.get(note_id, []) %}
+    <img src="/images/{{ name }}" style="max-width: 400px">
+    {% endfor %}
+    <h3>{{text}}</h3>
+    <p><i>Создана {{created_at}}</i></p>
+    <details>
+    <summary>Изменить</summary>
+    <form action="/note/{{note_id}}/edit" method="post">
+        <input type="hidden" name="task_id" value="{{ task[0] }}">
+        <textarea name="text" required>{{ text }}</textarea>
+        <button>Сохранить</button>
+    </form>
+    <form action="/note/{{note_id}}/delete" method="post">
+        <input type="hidden" name="task_id" value="{{ task[0] }}">
+        <button>Удалить</button>
+    </form>
+    </details>
+    {% endfor %}
+    {% endif %}
+</body>
+</html>
