@@ -1,13 +1,13 @@
-import time, psutil, win32gui, win32process, ctypes, db
+import time, psutil, win32gui, win32process, ctypes, db, threading
 from datetime import datetime, timedelta
 
 afk_limit = 120
 currentwindow = None
 window = None
 
-class LASTINPUTINFO(ctypes.Structure):   # структура, которую заполнит Windows
-    _fields_ = [("cbSize", ctypes.c_uint),   # размер самой структуры
-                ("dwTime", ctypes.c_uint)]   # время последнего ввода, мс с запуска ПК
+class LASTINPUTINFO(ctypes.Structure):  
+    _fields_ = [("cbSize", ctypes.c_uint), 
+                ("dwTime", ctypes.c_uint)]  
 
 
 def get_last_input_info():
@@ -18,13 +18,13 @@ def get_last_input_info():
     return (Time_now - info.dwTime)/1000
     
 def get_active_window():
-    active_window = win32gui.GetForegroundWindow() # Возвращает hwnd активного окна, если такового нету, возвращает 0
+    active_window = win32gui.GetForegroundWindow() 
     if active_window == 0:
             return None
-    window_title = win32gui.GetWindowText(active_window) # Возвращает строку - заголовок активного окна
-    process_id = win32process.GetWindowThreadProcessId(active_window) # Возвращает кортеж - (thread_id, pid) активного окна
+    window_title = win32gui.GetWindowText(active_window) 
+    process_id = win32process.GetWindowThreadProcessId(active_window) 
     try:
-        process_name = psutil.Process(process_id[1]).name() # Возвращает имя активного процесса окна, например chrome.exe
+        process_name = psutil.Process(process_id[1]).name() 
     except (psutil.NoSuchProcess, psutil.AccessDenied, ValueError):
         return "unknown", window_title
     return process_name, window_title
@@ -36,11 +36,13 @@ def finish_session(connection, window, started_at, last_input):
         ended_at = max(started_at, ended_at - timedelta(seconds=last_input))
     db.save_session(connection, process, title, started_at, ended_at)
 
-if __name__ == "__main__":
+def run_tracker(stop_event):
     connection = db.connect_db()
+    last_input = 0
+    window = None
     try:
         started_at = datetime.now()
-        while True:
+        while not stop_event.is_set():
             last_input = get_last_input_info()
             if last_input > afk_limit:
                 currentwindow = None
@@ -56,6 +58,6 @@ if __name__ == "__main__":
         if window != None:
             finish_session(connection, window, started_at, last_input)
         db.close_connection(connection)
-             
-        
-        
+
+if __name__ == "__main__":
+    run_tracker(threading.Event())

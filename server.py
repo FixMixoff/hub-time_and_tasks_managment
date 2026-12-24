@@ -7,6 +7,9 @@ from flask import send_from_directory
 IMAGE_DIR = Path(__file__).with_name("photos")
 IMAGE_DIR.mkdir(exist_ok=True)
 
+def run_server():
+    app.run(host="127.0.0.1", port=5000, debug=False, use_reloader = False)
+
 def returntasks():
     connection = db.connect_db()
     tasks = db.get_tasks(connection)
